@@ -1,31 +1,27 @@
 package com.example.pgmesh.member.api
 
+import com.example.pgmesh.member.domain.MemberRepository
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 @Transactional(readOnly = true)
-class MemberService {
+class MemberService(
+    private val memberRepository: MemberRepository
+) {
 
     @Transactional
     fun join(request: JoinMemberRequest): MemberResponse {
-
-        print("회원가입로직처리: ${request.name}")
-        return MemberResponse(
-            id = 1L,
-            email = request.email,
-            name = request.name,
-        )
+        memberRepository.findByEmail(request.email) ?: throw IllegalArgumentException("Email does not exist")
+        val newMember = request.toEntity()
+        val saveMember = memberRepository.save(newMember)
+        return saveMember.toResponse()
     }
 
     fun getMember(memberId: Long): MemberResponse {
-
-        print("회원조회로직처리: ${memberId}")
-        return MemberResponse(
-            id = memberId,
-            email = "",
-            name = "",
-        )
+        val member = memberRepository.findByIdOrNull(memberId) ?: throw IllegalArgumentException("Member does not exist")
+        return member.toResponse()
     }
 
 }
